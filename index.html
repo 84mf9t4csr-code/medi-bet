@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚽️ Medi.bet — Pro Sportsbook</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #131822;
+    --panel-2: #1b2230;
+    --border: #263042;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #00d26a;
+    --accent-dark: #00a854;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Header */
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -0.5px; cursor: pointer; }
+  .brand span { color: var(--accent); }
+  .badge-pro { background: var(--gold); color: #000; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 800; vertical-align: middle; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill:hover { border-color: var(--accent); }
+  .pill.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .balance-box { background: #0f291e; border: 1px solid var(--accent-dark); color: var(--accent); padding: 6px 12px; border-radius: 8px; font-weight: 800; font-size: 14px; }
+  .btn-deposit { background: var(--accent); color: #000; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 13px; }
+  .btn-admin { background: var(--panel-2); color: var(--gold); border: 1px solid var(--gold); padding: 6px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+
+  /* Sub Nav */
+  .subnav {
+    background: #0f141d;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    align-items: center;
+  }
+  .subnav::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-btn.active { background: var(--panel-2); color: var(--text); border-color: var(--accent); }
+  .live-dot { width: 8px; height: 8px; background: var(--danger); border-radius: 50%; display: inline-block; margin-right: 4px; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* Main Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 220px 1fr 320px;
+    gap: 14px;
+    padding: 14px 16px;
+    flex: 1;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 1024px) {
+    .layout { grid-template-columns: 1fr 300px; }
+    .sidebar { display: none; }
+  }
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; padding-bottom: 80px; }
+    .betslip-panel { position: fixed; bottom: 0; left: 0; right: 0; z-index: 90; max-height: 75vh; overflow-y: auto; border-radius: 16px 16px 0 0; display: none; box-shadow: 0 -10px 30px rgba(0,0,0,0.6); }
+    .betslip-panel.open { display: block; }
+    .mobile-slip-bar { display: flex !important; }
+  }
+
+  /* Panels */
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .card-head { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; }
+
+  /* Sidebar */
+  .league-item { padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.03); color: var(--muted); }
+  .league-item:hover, .league-item.active { background: var(--panel-2); color: var(--text); }
+  .league-count { background: var(--bg); padding: 2px 7px; border-radius: 10px; font-size: 11px; }
+
+  /* Search & Banner */
+  .hero {
+    background: linear-gradient(135deg, #102a1d 0%, #131822 65%, #1d283a 100%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .hero h2 { font-size: 18px; margin-bottom: 4px; }
+  .hero p { font-size: 12px; color: var(--muted); }
+  .search-input {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  /* Match Row */
+  .league-header { background: var(--panel-2); padding: 8px 14px; font-size: 12px; font-weight: 700; color: var(--gold); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+  .match-row {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 600px) { .match-row { grid-template-columns: 1fr; } }
+  .match-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .tag-live { background: rgba(239,68,68,0.2); color: #f87171; padding: 2px 6px; border-radius: 4px; font-weight: 800; font-size: 10px; }
+  .teams { font-size: 14px; font-weight: 700; line-height: 1.5; }
+  .score { color: var(--accent); font-weight: 800; float: right; margin-right: 10px; }
+  .odds-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .odd-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.15s;
+  }
+  .odd-btn:hover { border-color: var(--accent); background: #1e293b; }
+  .odd-btn.selected { background: var(--accent); color: #000; border-color: var(--accent); }
+  .odd-label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .odd-btn.selected .odd-label { color: #052e16; font-weight: 700; }
+  .odd-val { font-size: 13px; font-weight: 800; }
+
+  /* Bet Slip */
+  .slip-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+  .slip-tab { padding: 10px; text-align: center; font-size: 13px; font-weight: 700; cursor: pointer; background: var(--bg); color: var(--muted); border: none; }
+  .slip-tab.active { background: var(--panel); color: var(--accent); border-bottom: 2px solid var(--accent); }
+  .slip-body { padding: 12px; }
+  .slip-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; position: relative; }
+  .slip-item-remove { position: absolute; top: 8px; right: 8px; background: none; border: none; color: var(--danger); cursor: pointer; font-weight: 800; }
+  .slip-match { font-size: 12px; font-weight: 700; padding-right: 18px; }
+  .slip-pick { font-size: 11px; color: var(--accent); margin-top: 3px; font-weight: 700; }
+  .stake-row { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+  .chip { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .chip:hover { border-color: var(--accent); }
+  .stake-input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 8px; font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+  .summary-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: var(--muted); }
+  .summary-row strong { color: var(--text); }
+  .btn-place { width: 100%; background: var(--accent); color: #000; border: none; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 6px; }
+  .btn-place:hover { background: var(--accent-dark); }
+
+  /* Mobile Slip Bar */
+  .mobile-slip-bar {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--accent);
+    color: #000;
+    padding: 12px 16px;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    z-index: 85;
+    cursor: pointer;
+  }
+
+  /* My Bets */
+  .bet-history-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 12px; }
+  .status-badge { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; }
+  .status-pending { background: rgba(245,158,11,0.2); color: var(--gold); }
+  .status-won { background: rgba(0,210,106,0.2); color: var(--accent); }
+  .status-lost { background: rgba(239,68,68,0.2); color: var(--danger); }
+  .btn-mini { padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 11px; cursor: pointer; font-weight: 700; margin-top: 6px; margin-right: 4px; }
+
+  /* Modal */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+  .modal-backdrop.show { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 18px; }
+  .modal h3 { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .form-group input, .form-group select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+  footer { background: var(--panel); border-top: 1px solid var(--border); padding: 16px; text-align: center; font-size: 12px; color: var(--muted); margin-top: auto; }
+  .toast { position: fixed; top: 70px; right: 16px; background: var(--accent); color: #000; padding: 10px 16px; border-radius: 8px; font-weight: 800; font-size: 13px; z-index: 300; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand" onclick="setFilter('ALL')">
+    ⚽️ Medi<span>.bet</span> <span class="badge-pro">PRO</span>
+  </div>
+  <div class="header-right">
+    <button class="pill" id="langBtn" onclick="toggleLang()">EN / አማ</button>
+    <button class="pill" id="currBtn" onclick="toggleCurrency()">ETB</button>
+    <div class="balance-box" id="balanceDisplay">10,000.00 ETB</div>
+    <button class="btn-deposit" onclick="openModal('depositModal')" data-i18n="deposit">+ Deposit</button>
+    <button class="btn-admin" onclick="openModal('adminModal')">⚙️ Admin</button>
+  </div>
+</header>
+
+<div class="subnav">
+  <button class="tab-btn active" onclick="setSport('ALL', this)" data-i18n="allSports">All Sports</button>
+  <button class="tab-btn" onclick="setSport('LIVE', this)"><span class="live-dot"></span><span data-i18n="liveNow">Live Now</span></button>
+  <button class="tab-btn" onclick="setSport('Football', this)">⚽ Football</button>
+  <button class="tab-btn" onclick="setSport('Basketball', this)">🏀 Basketball</button>
+  <button class="tab-btn" onclick="setSport('Tennis', this)">🎾 Tennis</button>
+</div>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="card">
+      <div class="card-head" data-i18n="topLeagues">Top Leagues</div>
+      <div id="leagueList"></div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main>
+    <div class="hero">
+      <div>
+        <h2>⚽️ Medi.bet — Live & Pre-Match</h2>
+        <p data-i18n="heroDesc">Multi-bet Bonus +10% on 3+ selections • Instant Settlement Simulation</p>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="pill active" id="mkt1X2" onclick="setMarket('1X2')">1X2</button>
+        <button class="pill" id="mktOU" onclick="setMarket('OU')">O/U 2.5</button>
+      </div>
+    </div>
+
+    <input type="text" class="search-input" id="searchInput" placeholder="Search team or league..." oninput="renderMatches()">
+
+    <div class="card" id="matchesContainer"></div>
+  </main>
+
+  <!-- Bet Slip -->
+  <aside class="betslip-panel" id="betslipPanel">
+    <div class="card">
+      <div class="slip-tabs">
+        <button class="slip-tab active" id="tabSlip" onclick="switchSlipTab('slip')">Bet Slip (<span id="slipCount">0</span>)</button>
+        <button class="slip-tab" id="tabMyBets" onclick="switchSlipTab('history')">My Bets (<span id="historyCount">0</span>)</button>
+      </div>
+      <div class="slip-body" id="slipContent"></div>
+    </div>
+  </aside>
+</div>
+
+<div class="mobile-slip-bar" id="mobileSlipBar" onclick="toggleMobileSlip()">
+  <span>🧾 Bet Slip (<span id="mSlipCount">0</span>)</span>
+  <span id="mSlipOdds">View</span>
+</div>
+
+<!-- Deposit Modal -->
+<div class="modal-backdrop" id="depositModal">
+  <div class="modal">
+    <h3><span data-i18n="depositTitle">Top Up Demo Wallet</span> <button class="btn-mini" onclick="closeModal('depositModal')">✕</button></h3>
+    <div class="form-group">
+      <label>Amount (ETB)</label>
+      <input type="number" id="depAmount" value="5000" min="100">
+    </div>
+    <div class="stake-row">
+      <button class="chip" onclick="document.getElementById('depAmount').value=1000">1,000</button>
+      <button class="chip" onclick="document.getElementById('depAmount').value=5000">5,000</button>
+      <button class="chip" onclick="document.getElementById('depAmount').value=25000">25,000</button>
+    </div>
+    <button class="btn-place" onclick="addFunds()">Add Funds</button>
+  </div>
+</div>
+
+<!-- Admin Panel Modal -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal">
+    <h3><span>⚙️ Medi.bet Admin Panel</span> <button class="btn-mini" onclick="closeModal('adminModal')">✕</button></h3>
+    <div id="adminPinBox">
+      <div class="form-group">
+        <label>Enter Admin PIN (Default: 2026)</label>
+        <input type="password" id="adminPinInput" placeholder="2026">
+      </div>
+      <button class="btn-place" onclick="unlockAdmin()">Unlock Dashboard</button>
+    </div>
+    <div id="adminControls" style="display:none;">
+      <p style="font-size:12px;color:var(--gold);margin-bottom:10px;font-weight:700;">Add New Match</p>
+      <div class="grid-2">
+        <div class="form-group"><label>Home Team</label><input id="admHome" placeholder="Arsenal"></div>
+        <div class="form-group"><label>Away Team</label><input id="admAway" placeholder="Chelsea"></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>League</label><input id="admLeague" value="Premier League"></div>
+        <div class="form-group"><label>Sport</label>
+          <select id="admSport">
+            <option>Football</option>
+            <option>Basketball</option>
+            <option>Tennis</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label>Odd 1</label><input type="number" step="0.01" id="admO1" value="1.85"></div>
+        <div class="form-group"><label>Odd X</label><input type="number" step="0.01" id="admOX" value="3.40"></div>
+        <div class="form-group"><label>Odd 2</label><input type="number" step="0.01" id="admO2" value="4.10"></div>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="admLive" style="width:auto;margin-right:6px;"> Mark as LIVE match</label>
+      </div>
+      <button class="btn-place" onclick="adminAddMatch()">+ Publish Match</button>
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-mini" onclick="exportData()">Export JSON</button>
+        <button class="btn-mini" onclick="resetDemo()">Reset All Demo Data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <strong>⚽️ Medi.bet</strong> — Professional Sportsbook Interface (Simulation Mode). Ready for GitHub Pages deployment.
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const EXCHANGE_RATE = 125; // 1 USD = 125 ETB (demo display)
+const DEFAULT_MATCHES = [
+  { id: 1, sport: "Football", league: "Premier League", home: "Arsenal", away: "Liverpool", score: "1 - 1", time: "64'", live: true, odds: { "1": 2.35, "X": 3.10, "2": 2.95 }, ou: { o: 1.72, u: 2.05 } },
+  { id: 2, sport: "Football", league: "Premier League", home: "Man City", away: "Chelsea", score: "", time: "20:00", live: false, odds: { "1": 1.65, "X": 4.00, "2": 4.80 }, ou: { o: 1.60, u: 2.25 } },
+  { id: 3, sport: "Football", league: "La Liga", home: "Real Madrid", away: "Barcelona", score: "2 - 1", time: "78'", live: true, odds: { "1": 1.48, "X": 4.30, "2": 6.20 }, ou: { o: 1.55, u: 2.35 } },
+  { id: 4, sport: "Football", league: "Champions League", home: "Bayern Munich", away: "Inter Milan", score: "", time: "22:00", live: false, odds: { "1": 1.90, "X": 3.60, "2": 3.85 }, ou: { o: 1.80, u: 1.98 } },
+  { id: 5, sport: "Basketball", league: "NBA", home: "LA Lakers", away: "Boston Celtics", score: "88 - 91", time: "Q4 04:12", live: true, odds: { "1": 2.15, "X": 14.00, "2": 1.70 }, ou: { o: 1.88, u: 1.88 } },
+  { id: 6, sport: "Tennis", league: "ATP Masters", home: "C. Alcaraz", away: "J. Sinner", score: "1 - 1", time: "Set 3", live: true, odds: { "1": 1.82, "X": 9.50, "2": 1.95 }, ou: { o: 1.90, u: 1.85 } }
+];
+
+const I18N = {
+  en: { deposit: "+ Deposit", allSports: "All Sports", liveNow: "Live Now", topLeagues: "Top Leagues", heroDesc: "Multi-bet Bonus +10% on 3+ selections • Instant Settlement Simulation", depositTitle: "Top Up Demo Wallet" },
+  am: { deposit: "+ ገንዘብ አስገባ", allSports: "ሁሉም ስፖርቶች", liveNow: "ቀጥታ ስርጭት", topLeagues: "ዋና ሊጎች", heroDesc: "በ3+ ምርጫዎች +10% ቦነስ • ፈጣን የውጤት ማስተካከያ", depositTitle: "የዲሞ ሂሳብ መሙያ" }
+};
+
+let state = {
+  lang: 'en',
+  currency: 'ETB',
+  balanceETB: 10000,
+  sport: 'ALL',
+  league: 'ALL',
+  market: '1X2',
+  slipTab: 'slip',
+  matches: [],
+  slip: [],
+  history: []
+};
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('medibet_pro_v1'));
+    if (saved) state = Object.assign(state, saved);
+    if (!state.matches || !state.matches.length) state.matches = DEFAULT_MATCHES;
+  } catch (e) {
+    state.matches = DEFAULT_MATCHES;
+  }
+}
+function saveState() {
+  try { localStorage.setItem('medibet_pro_v1', JSON.stringify(state)); } catch (e) {}
+}
+
+function fmtMoney(etb) {
+  if (state.currency === 'USD') {
+    return '$' + (etb / EXCHANGE_RATE).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  return etb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ETB';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2600);
+}
+
+function toggleLang() {
+  state.lang = state.lang === 'en' ? 'am' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (I18N[state.lang][key]) el.textContent = I18N[state.lang][key];
+  });
+  saveState();
+}
+
+function toggleCurrency() {
+  state.currency = state.currency === 'ETB' ? 'USD' : 'ETB';
+  document.getElementById('currBtn').textContent = state.currency;
+  renderAll();
+  saveState();
+}
+
+function setSport(s, btn) {
+  state.sport = s;
+  state.league = 'ALL';
+  document.querySelectorAll('.subnav .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderMatches();
+}
+
+function setFilter(val) {
+  state.sport = val;
+  state.league = 'ALL';
+  renderMatches();
+}
+
+function setMarket(m) {
+  state.market = m;
+  document.getElementById('mkt1X2').classList.toggle('active', m === '1X2');
+  document.getElementById('mktOU').classList.toggle('active', m === 'OU');
+  renderMatches();
+}
+
+function renderLeagues() {
+  const counts = {};
+  state.matches.forEach(m => counts[m.league] = (counts[m.league] || 0) + 1);
+  let html = `<div class="league-item ${state.league==='ALL'?'active':''}" onclick="state.league='ALL';renderLeagues();renderMatches();"><span>All Leagues</span><span class="league-count">${state.matches.length}</span></div>`;
+  Object.keys(counts).forEach(l => {
+    html += `<div class="league-item ${state.league===l?'active':''}" onclick="state.league='${l}';renderLeagues();renderMatches();"><span>${l}</span><span class="league-count">${counts[l]}</span></div>`;
+  });
+  document.getElementById('leagueList').innerHTML = html;
+}
+
+function isSelected(matchId, pick) {
+  return state.slip.some(s => s.matchId === matchId && s.pick === pick);
+}
+
+function togglePick(matchId, pick, odd) {
+  const m = state.matches.find(x => x.id === matchId);
+  if (!m) return;
+  const idx = state.slip.findIndex(s => s.matchId === matchId);
+  if (idx >= 0 && state.slip[idx].pick === pick) {
+    state.slip.splice(idx, 1);
+  } else {
+    if (idx >= 0) state.slip.splice(idx, 1);
+    state.slip.push({ matchId, matchName: `${m.home} vs ${m.away}`, pick, odd });
+  }
+  renderMatches();
+  renderSlip();
+  saveState();
+}
+
+function renderMatches() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  const filtered = state.matches.filter(m => {
+    if (state.sport === 'LIVE' && !m.live) return false;
+    if (state.sport !== 'ALL' && state.sport !== 'LIVE' && m.sport !== state.sport) return false;
+    if (state.league !== 'ALL' && m.league !== state.league) return false;
+    if (q && !(m.home.toLowerCase().includes(q) || m.away.toLowerCase().includes(q) || m.league.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    document.getElementById('matchesContainer').innerHTML = `<div style="padding:30px;text-align:center;color:var(--muted);">No matches found.</div>`;
+    return;
+  }
+
+  const grouped = {};
+  filtered.forEach(m => {
+    if (!grouped[m.league]) grouped[m.league] = [];
+    grouped[m.league].push(m);
+  });
+
+  let html = '';
+  Object.keys(grouped).forEach(league => {
+    html += `<div class="league-header"><span>🏆 ${league}</span><span>${state.market === '1X2' ? '1 / X / 2' : 'Over / Under 2.5'}</span></div>`;
+    grouped[league].forEach(m => {
+      const oddsHtml = state.market === '1X2' ? `
+        <button class="odd-btn ${isSelected(m.id,'1')?'selected':''}" onclick="togglePick(${m.id},'1',${m.odds['1']})"><span class="odd-label">1</span><span class="odd-val">${m.odds['1'].toFixed(2)}</span></button>
+        <button class="odd-btn ${isSelected(m.id,'X')?'selected':''}" onclick="togglePick(${m.id},'X',${m.odds['X']})"><span class="odd-label">X</span><span class="odd-val">${m.odds['X'].toFixed(2)}</span></button>
+        <button class="odd-btn ${isSelected(m.id,'2')?'selected':''}" onclick="togglePick(${m.id},'2',${m.odds['2']})"><span class="odd-label">2</span><span class="odd-val">${m.odds['2'].toFixed(2)}</span></button>
+      ` : `
+        <button class="odd-btn ${isSelected(m.id,'Over 2.5')?'selected':''}" onclick="togglePick(${m.id},'Over 2.5',${m.ou.o})"><span class="odd-label">O 2.5</span><span class="odd-val">${m.ou.o.toFixed(2)}</span></button>
+        <button class="odd-btn ${isSelected(m.id,'Under 2.5')?'selected':''}" onclick="togglePick(${m.id},'Under 2.5',${m.ou.u})"><span class="odd-label">U 2.5</span><span class="odd-val">${m.ou.u.toFixed(2)}</span></button>
+        <button class="odd-btn" style="opacity:0.4;cursor:default;"><span class="odd-label">Line</span><span class="odd-val">2.5</span></button>
+      `;
+      html += `
+        <div class="match-row">
+          <div>
+            <div class="match-meta">
+              ${m.live ? `<span class="tag-live">LIVE</span>` : ''}
+              <span>${m.time}</span> • <span>${m.sport}</span>
+            </div>
+            <div class="teams">
+              <div>${m.home} ${m.score ? `<span class="score">${m.score.split('-')[0].trim()}</span>` : ''}</div>
+              <div>${m.away} ${m.score ? `<span class="score">${m.score.split('-')[1].trim()}</span>` : ''}</div>
+            </div>
+          </div>
+          <div class="odds-group">${oddsHtml}</div>
+        </div>
+      `;
+    });
+  });
+  document.getElementById('matchesContainer').innerHTML = html;
+}
+
+function switchSlipTab(tab) {
+  state.slipTab = tab;
+  document.getElementById('tabSlip').classList.toggle('active', tab === 'slip');
+  document.getElementById('tabMyBets').classList.toggle('active', tab === 'history');
+  renderSlip();
+}
+
+function renderSlip() {
+  document.getElementById('balanceDisplay').textContent = fmtMoney(state.balanceETB);
+  document.getElementById('slipCount').textContent = state.slip.length;
+  document.getElementById('mSlipCount').textContent = state.slip.length;
+  document.getElementById('historyCount').textContent = state.history.length;
+
+  const container = document.getElementById('slipContent');
+  if (state.slipTab === 'history') {
+    if (!state.history.length) {
+      container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:20px;font-size:12px;">No bets placed yet.</div>`;
+      return;
+    }
+    container.innerHTML = state.history.map((b, i) => `
+      <div class="bet-history-card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <strong>${b.picks.length > 1 ? 'Combo ('+b.picks.length+')' : 'Single'}</strong>
+          <span class="status-badge status-${b.status}">${b.status.toUpperCase()}</span>
+        </div>
+        <div style="color:var(--muted);margin-bottom:4px;">${b.picks.map(p=>`${p.matchName}: <b>${p.pick}</b>`).join('<br>')}</div>
+        <div>Stake: <strong>${fmtMoney(b.stakeETB)}</strong> | Odds: <strong>${b.totalOdds.toFixed(2)}</strong></div>
+        <div style="color:var(--accent);">Potential: <strong>${fmtMoney(b.potentialETB)}</strong></div>
+        ${b.status === 'pending' ? `
+          <div>
+            <button class="btn-mini" style="color:var(--accent);" onclick="settleBet(${i}, 'won')">Sim Win</button>
+            <button class="btn-mini" style="color:var(--danger);" onclick="settleBet(${i}, 'lost')">Sim Loss</button>
+          </div>
+        ` : ''}
+      </div>
+    `).join('');
+    return;
+  }
+
+  if (!state.slip.length) {
+    container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:24px 10px;font-size:13px;">Select odds from any match to build your bet slip.</div>`;
+    return;
+  }
+
+  const totalOdds = state.slip.reduce((acc, s) => acc * s.odd, 1);
+  const bonusRate = state.slip.length >= 3 ? 1.10 : 1.00;
+  const stakeVal = parseFloat(document.getElementById('stakeInput')?.value) || 200;
+  const potWin = stakeVal * totalOdds * bonusRate;
+
+  container.innerHTML = `
+    ${state.slip.map((s, idx) => `
+      <div class="slip-item">
+        <button class="slip-item-remove" onclick="state.slip.splice(${idx},1);renderMatches();renderSlip();saveState();">✕</button>
+        <div class="slip-match">${s.matchName}</div>
+        <div class="slip-pick">${s.pick} @ ${s.odd.toFixed(2)}</div>
+      </div>
+    `).join('')}
+    <div class="stake-row">
+      <button class="chip" onclick="setStake(100)">100</button>
+      <button class="chip" onclick="setStake(500)">500</button>
+      <button class="chip" onclick="setStake(1000)">1000</button>
+      <button class="chip" onclick="setStake(2500)">2500</button>
+    </div>
+    <input type="number" class="stake-input" id="stakeInput" value="${stakeVal}" min="10" oninput="updatePotential()">
+    <div class="summary-row"><span>Total Odds:</span><strong id="sumOdds">${totalOdds.toFixed(2)}</strong></div>
+    ${bonusRate > 1 ? `<div class="summary-row"><span>Combo Bonus:</span><strong style="color:var(--gold);">+10%</strong></div>` : ''}
+    <div class="summary-row"><span>Potential Win:</span><strong style="color:var(--accent);" id="sumWin">${fmtMoney(potWin)}</strong></div>
+    <button class="btn-place" onclick="placeBet()">Place Bet</button>
+  `;
+}
+
+function setStake(val) {
+  const inp = document.getElementById('stakeInput');
+  if (inp) { inp.value = val; updatePotential(); }
+}
+
+function updatePotential() {
+  const totalOdds = state.slip.reduce((acc, s) => acc * s.odd, 1);
+  const bonusRate = state.slip.length >= 3 ? 1.10 : 1.00;
+  const stake = parseFloat(document.getElementById('stakeInput').value) || 0;
+  const winEl = document.getElementById('sumWin');
+  if (winEl) winEl.textContent = fmtMoney(stake * totalOdds * bonusRate);
+}
+
+function placeBet() {
+  const stake = parseFloat(document.getElementById('stakeInput').value) || 0;
+  if (stake <= 0) return showToast('Enter a valid stake');
+  if (stake > state.balanceETB) return showToast('Insufficient balance');
+
+  const totalOdds = state.slip.reduce((acc, s) => acc * s.odd, 1);
+  const bonusRate = state.slip.length >= 3 ? 1.10 : 1.00;
+  state.balanceETB -= stake;
+  state.history.unshift({
+    id: Date.now(),
+    picks: [...state.slip],
+    stakeETB: stake,
+    totalOdds,
+    potentialETB: stake * totalOdds * bonusRate,
+    status: 'pending'
+  });
+  state.slip = [];
+  saveState();
+  renderAll();
+  switchSlipTab('history');
+  showToast('Bet placed successfully!');
+}
+
+function settleBet(idx, outcome) {
+  const bet = state.history[idx];
+  if (!bet || bet.status !== 'pending') return;
+  bet.status = outcome;
+  if (outcome === 'won') {
+    state.balanceETB += bet.potentialETB;
+    showToast('🎉 Bet Won! Credited ' + fmtMoney(bet.potentialETB));
+  } else {
+    showToast('Bet settled as Lost.');
+  }
+  saveState();
+  renderAll();
+}
+
+function toggleMobileSlip() {
+  document.getElementById('betslipPanel').classList.toggle('open');
+}
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function addFunds() {
+  const amt = parseFloat(document.getElementById('depAmount').value) || 0;
+  if (amt > 0) {
+    state.balanceETB += amt;
+    saveState();
+    renderSlip();
+    closeModal('depositModal');
+    showToast('Added ' + fmtMoney(amt));
+  }
+}
+
+function unlockAdmin() {
+  const pin = document.getElementById('adminPinInput').value;
+  if (pin === '2026') {
+    document.getElementById('adminPinBox').style.display = 'none';
+    document.getElementById('adminControls').style.display = 'block';
+  } else {
+    showToast('Incorrect PIN (Use 2026)');
+  }
+}
+
+function adminAddMatch() {
+  const home = document.getElementById('admHome').value.trim();
+  const away = document.getElementById('admAway').value.trim();
+  if (!home || !away) return showToast('Enter both teams');
+  const match = {
+    id: Date.now(),
+    sport: document.getElementById('admSport').value,
+    league: document.getElementById('admLeague').value.trim() || 'Featured',
+    home, away,
+    score: document.getElementById('admLive').checked ? '0 - 0' : '',
+    time: document.getElementById('admLive').checked ? "1'" : '21:00',
+    live: document.getElementById('admLive').checked,
+    odds: {
+      "1": parseFloat(document.getElementById('admO1').value) || 2.0,
+      "X": parseFloat(document.getElementById('admOX').value) || 3.2,
+      "2": parseFloat(document.getElementById('admO2').value) || 3.5
+    },
+    ou: { o: 1.85, u: 1.95 }
+  };
+  state.matches.unshift(match);
+  saveState();
+  renderAll();
+  closeModal('adminModal');
+  showToast('Match published!');
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'medibet-data.json';
+  a.click();
+}
+
+function resetDemo() {
+  localStorage.removeItem('medibet_pro_v1');
+  location.reload();
+}
+
+function renderAll() {
+  renderLeagues();
+  renderMatches();
+  renderSlip();
+}
+
+loadState();
+renderAll();
+</script>
+</body>
+</html>
